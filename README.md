@@ -1,11 +1,11 @@
-# 🦎 Terrarium Pro Steuerung v7.3
+# 🦎 Terrarium Pro Steuerung v7.4
 
 Diese Home Assistant Automatisierung steuert die Beleuchtung eines Terrariums basierend auf monatlichen Sonnenstands-Simulationen. Sie sorgt für einen natürlichen Rhythmus und bietet gleichzeitig wichtige Sicherheitsfunktionen für deine Tiere und die Hardware.
 
 ## ✨ Features
 
 * **Saisonaler Rhythmus:** Automatische Anpassung der Lichtzeiten je Monat (Januar bis Dezember).
-* **Sicherheit:** Notaus-Funktion bei Überhitzung (> 50°C).
+* **Sicherheit:** Notaus-Funktion bei Überhitzung (> 50°C). Licht schaltet erst unter 45°C wieder ein, die HDI zusätzlich erst nach Ablauf der Heißzündsperre.
 * **Hardwareschutz:** Intelligente 15-Minuten-Sperre für HDI-Lampen gegen gefährliches Heißzünden.
 * **Monitoring:** Automatische Benachrichtigung bei Defekt der HDI-Lampe via Leistungsüberwachung.
 
@@ -55,7 +55,7 @@ Die Automatisierung nutzt zwei Listen (Arrays) im Abschnitt `variables:`. Diese 
 ## ⚠️ Sicherheit & Fehlerbehebung
 
 * **Heißzündschutz:** HDI-Lampen dürfen nach dem Ausschalten nicht sofort wieder gezündet werden. Die Automatisierung verhindert einen Start innerhalb von 15 Minuten automatisch.
-* **Überhitzungsschutz:** Bei Überschreiten von 50°C (einstellbar im Trigger `overheat`) werden alle Hitzequellen sofort abgeschaltet und ein Alarm ausgelöst.
+* **Überhitzungsschutz:** Bei Überschreiten von 50°C (einstellbar im Trigger `overheat`) werden alle Hitzequellen sofort abgeschaltet, die 15-Minuten-Heißzündsperre gestartet und ein Alarm ausgelöst. Die Licht-Kaskade läuft erst wieder, wenn die Temperatur unter 45°C fällt (einstellbar in der Bedingung `below: 45`).
 * **Defekt-Check:** Wenn die HDI-Steckdose auf "AN" steht, aber weniger als 5W verbraucht wird, sendet das System eine Wartungsmeldung (Leuchtmittel defekt).
 * **Automatik aus:** Steht `input_boolean.bartagamen_automatik` auf AUS, schaltet die Automation kein Licht. Der Überhitzungs-Notaus greift trotzdem.
 

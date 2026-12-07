@@ -1,9 +1,10 @@
-# Terrarium Pro Steuerung v7.3 (Bartagamen / Wüstenterrarium)
+# Terrarium Pro Steuerung v7.4 (Bartagamen / Wüstenterrarium)
+# v7.4: Notaus-Lücke geschlossen – Kaskade erst wieder unter 45 °C, Notaus setzt hdi_last_off (Heißzündsperre)
 # Autor: Dom0609 | Stand: Abgleich mit laufendem System 07.12.2026
 # Vollständige Automation: in HA als neue Automation "Als YAML bearbeiten" einfügen.
 
-alias: "Terrarium Pro Steuerung v7.3"
-description: "Korrigierte Variablen und stabiles Zeit-Mapping"
+alias: "Terrarium Pro Steuerung v7.4"
+description: "v7.4: Lichtkaskade nur unter 45 °C (Hysterese zum Notaus bei 50 °C), Notaus startet die 15-Min-Heißzündsperre."
 triggers:
   - trigger: time_pattern
     minutes: /1
@@ -25,18 +26,29 @@ actions:
                 - switch.hdi_lampe
                 - switch.uv_spot_waermelampe
                 - switch.grundbeleuchtung
+          # Heißzündsperre starten (HDI wurde heiß abgeschaltet)
+          - action: input_datetime.set_datetime
+            target:
+              entity_id: input_datetime.hdi_last_off
+            data:
+              datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
           - action: notify.persistent_notification
             data:
               title: "ALARM"
               message: "Notaus bei {{ states('sensor.terrarium_temp') }}°C!"
 
-      # --- LICHT-KASKADE: jede Minute, nur wenn Automatik-Schalter an ---
+      # --- LICHT-KASKADE: jede Minute, nur wenn Automatik-Schalter an und unter 45 °C ---
+      # (Der Notaus-Trigger feuert nur beim Überschreiten von 50 °C. Ohne diese Bedingung
+      #  würde die Kaskade eine Minute nach dem Notaus wieder einschalten.)
       - conditions:
           - condition: trigger
             id: minute_check
           - condition: state
             entity_id: input_boolean.bartagamen_automatik
             state: "on"
+          - condition: numeric_state
+            entity_id: sensor.terrarium_temp
+            below: 45
         sequence:
           - variables:
               m: "{{ now().month | int }}"
