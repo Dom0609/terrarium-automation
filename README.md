@@ -5,7 +5,8 @@ Diese Home Assistant Automatisierung steuert die Beleuchtung eines Terrariums ba
 ## ✨ Features
 
 * **Saisonaler Rhythmus:** Automatische Anpassung der Lichtzeiten je Monat (Januar bis Dezember).
-* **Sicherheit:** Notaus-Funktion bei Überhitzung (> 50°C).
+* **Sicherheit:** Notaus-Funktion bei Überhitzung (> 50°C), greift auch im Handbetrieb.
+* **Automatik-Schalter:** Lichtkaskade per Helfer abschaltbar (z. B. Urlaub, Umbau, Lampentausch).
 * **Hardwareschutz:** Intelligente 15-Minuten-Sperre für HDI-Lampen gegen gefährliches Heißzünden.
 * **Monitoring:** Automatische Benachrichtigung bei Defekt der HDI-Lampe via Leistungsüberwachung.
 
@@ -19,6 +20,7 @@ Damit die Automatisierung funktioniert, müssen folgende Entitäten in deinem Ho
 | :--- | :--- | :--- |
 | `sensor.terrarium_temp` | Sensor | Überwacht die Gehäusetemperatur. |
 | `input_datetime.hdi_last_off` | Helfer | **WICHTIG:** Typ "Datum und Zeit" (für die Sperrzeit). |
+| `input_boolean.bartagamen_automatik` | Helfer | Typ "Schalter": **AN** = Lichtkaskade aktiv, **AUS** = Handbetrieb (Notaus bleibt aktiv). |
 | `sensor.hdi_lampe_leistung` | Sensor | Misst die aktuelle Wirkleistung in Watt. |
 | `switch.hdi_lampe` | Schalter | Die Haupt-Lichtquelle (z.B. Bright Sun / Solar Raptor). |
 | `switch.uv_spot_waermelampe` | Schalter | Zusätzliche UV- oder Wärmequelle. |
@@ -39,9 +41,9 @@ Die Steuerung simuliert den natürlichen Tagesverlauf durch gestaffeltes Ein- un
 
 ## 🚀 Installation & Einrichtung
 
-1.  **Helfer erstellen:** Gehe in Home Assistant zu `Einstellungen > Geräte & Dienste > Helfer`. Erstelle einen neuen Helfer vom Typ **Datum und Uhrzeit** und nenne ihn `hdi_last_off`.
+1.  **Helfer erstellen:** Gehe in Home Assistant zu `Einstellungen > Geräte & Dienste > Helfer`. Erstelle einen Helfer vom Typ **Datum und Uhrzeit** namens `hdi_last_off` und einen Helfer vom Typ **Schalter** namens `bartagamen_automatik` (einschalten, sonst schaltet die Automation kein Licht).
 2.  **Automatisierung anlegen:** Erstelle eine neue leere Automatisierung, klicke oben rechts auf die drei Punkte (`⋮`) und wähle **"Als YAML bearbeiten"**.
-3.  **Code kopieren:** Kopiere den Inhalt der `automation.yaml` aus diesem Repository hinein.
+3.  **Code kopieren:** Kopiere den kompletten Inhalt der `automation.yaml` aus diesem Repository hinein (vollständige Automation mit Triggern, Notaus und Lichtkaskade).
 4.  **Entitäten anpassen:** Falls deine Sensoren anders heißen, nutze die "Suchen und Ersetzen"-Funktion (`Strg + F`), um die Namen global im Code an dein System anzupassen.
 
 ### Anpassung der Lichtzeiten

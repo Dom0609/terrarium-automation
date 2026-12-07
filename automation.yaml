@@ -1,32 +1,72 @@
-- conditions:
+# 🦎 Terrarium Pro Steuerung v7.3
+# Vollständige Automation (Stand 7. Dezember 2026, so im Einsatz).
+# Import: neue Automation → ⋮ → „Als YAML bearbeiten“ → diesen Inhalt einfügen.
+
+alias: Terrarium Pro Steuerung v7.3
+description: >-
+  Monatliche Lichtkaskade (Grundbeleuchtung → UV-Spot → HDI) mit
+  15-Minuten-Heißzündschutz, Notaus über 50 °C und Defekt-Check der HDI-Lampe.
+  Automatik-Schalter input_boolean.bartagamen_automatik: AUS = Licht wird nicht
+  geschaltet (Handbetrieb), der Notaus bleibt trotzdem aktiv.
+
+triggers:
+  - trigger: time_pattern
+    minutes: /1
+    id: minute_check
+  - trigger: numeric_state
+    entity_id: sensor.terrarium_temp
+    above: 50
+    id: overheat
+
+actions:
+  - choose:
+      # --- NOTAUS: Überhitzung ---
+      - conditions:
+          - condition: trigger
+            id: overheat
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id:
+                - switch.hdi_lampe
+                - switch.uv_spot_waermelampe
+                - switch.grundbeleuchtung
+          - action: notify.persistent_notification
+            data:
+              title: ALARM
+              message: "Notaus bei {{ states('sensor.terrarium_temp') }}°C!"
+
+      # --- MINUTEN-CHECK: Lichtkaskade ---
+      - conditions:
           - condition: trigger
             id: minute_check
+          - condition: state
+            entity_id: input_boolean.bartagamen_automatik
+            state: "on"
         sequence:
           - variables:
               m: "{{ now().month | int }}"
               # Zeit-Mapping: Jan bis Dez
               on_times: ["09:00", "08:30", "08:15", "08:00", "07:45", "07:30", "07:30", "07:30", "08:30", "09:00", "09:00", "09:00"]
               off_times: ["17:30", "18:00", "18:30", "19:00", "20:00", "20:30", "20:45", "20:45", "20:15", "19:30", "19:00", "18:00"]
-              
               start_time: "{{ on_times[m-1] }}"
               end_time: "{{ off_times[m-1] }}"
-              
               now_ts: "{{ as_timestamp(now()) }}"
               start_ts: "{{ as_timestamp(today_at(start_time)) }}"
               end_ts: "{{ as_timestamp(today_at(end_time)) }}"
 
           - choose:
-              # TAG-MODUS: Innerhalb des Zeitfensters (inkl. Puffer)
+              # TAG-MODUS: innerhalb des Zeitfensters (inkl. Puffer)
               - conditions:
                   - condition: template
                     value_template: "{{ now_ts >= (start_ts - 900) and now_ts < (end_ts + 2000) }}"
                 sequence:
-                  # 1. Grundbeleuchtung (mit 15 Min Vorlauf / 30 Min Nachlauf)
+                  # 1. Grundbeleuchtung (15 Min Vorlauf / 30 Min Nachlauf)
                   - action: >
                       {% if now_ts >= (start_ts - 900) and now_ts < (end_ts + 1800) %} switch.turn_on {% else %} switch.turn_off {% endif %}
                     entity_id: switch.grundbeleuchtung
 
-                  # 2. UV-Spot (Punktgenau an / 15 Min Nachlauf)
+                  # 2. UV-Spot (punktgenau an / 15 Min Nachlauf)
                   - action: >
                       {% if now_ts >= start_ts and now_ts < (end_ts + 900) %} switch.turn_on {% else %} switch.turn_off {% endif %}
                     entity_id: switch.uv_spot_waermelampe
@@ -55,7 +95,7 @@
                             data:
                               datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
 
-              # NACHT-MODUS: Alles aus außerhalb der Zeiten
+              # NACHT-MODUS: alles aus außerhalb der Zeiten
               - conditions:
                   - condition: template
                     value_template: "{{ now_ts < (start_ts - 900) or now_ts >= (end_ts + 2000) }}"
@@ -75,5 +115,7 @@
             then:
               - action: notify.persistent_notification
                 data:
-                  title: "Wartung erforderlich"
-                  message: "Die HDI-Lampe sollte an sein, zieht aber keinen Strom!"
+                  title: Defekt
+                  message: HDI Lampe zieht keinen Strom!
+
+mode: restart
