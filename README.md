@@ -19,6 +19,7 @@ Damit die Automatisierung funktioniert, müssen folgende Entitäten in deinem Ho
 | :--- | :--- | :--- |
 | `sensor.terrarium_temp` | Sensor | Überwacht die Gehäusetemperatur. |
 | `input_datetime.hdi_last_off` | Helfer | **WICHTIG:** Typ "Datum und Zeit" (für die Sperrzeit). |
+| `input_boolean.bartagamen_automatik` | Helfer | Typ "Schalter". **AN** = Licht-Kaskade aktiv, **AUS** = Handbetrieb (Notaus bei Überhitzung bleibt aktiv). |
 | `sensor.hdi_lampe_leistung` | Sensor | Misst die aktuelle Wirkleistung in Watt. |
 | `switch.hdi_lampe` | Schalter | Die Haupt-Lichtquelle (z.B. Bright Sun / Solar Raptor). |
 | `switch.uv_spot_waermelampe` | Schalter | Zusätzliche UV- oder Wärmequelle. |
@@ -39,9 +40,9 @@ Die Steuerung simuliert den natürlichen Tagesverlauf durch gestaffeltes Ein- un
 
 ## 🚀 Installation & Einrichtung
 
-1.  **Helfer erstellen:** Gehe in Home Assistant zu `Einstellungen > Geräte & Dienste > Helfer`. Erstelle einen neuen Helfer vom Typ **Datum und Uhrzeit** und nenne ihn `hdi_last_off`.
+1.  **Helfer erstellen:** Gehe in Home Assistant zu `Einstellungen > Geräte & Dienste > Helfer`. Erstelle einen Helfer vom Typ **Datum und Uhrzeit** namens `hdi_last_off` und einen Helfer vom Typ **Schalter** namens `bartagamen_automatik` (einschalten, sonst läuft die Licht-Kaskade nicht).
 2.  **Automatisierung anlegen:** Erstelle eine neue leere Automatisierung, klicke oben rechts auf die drei Punkte (`⋮`) und wähle **"Als YAML bearbeiten"**.
-3.  **Code kopieren:** Kopiere den Inhalt der `automation.yaml` aus diesem Repository hinein.
+3.  **Code kopieren:** Kopiere den kompletten Inhalt der `automation.yaml` (inkl. `triggers` und `mode: restart`) aus diesem Repository hinein.
 4.  **Entitäten anpassen:** Falls deine Sensoren anders heißen, nutze die "Suchen und Ersetzen"-Funktion (`Strg + F`), um die Namen global im Code an dein System anzupassen.
 
 ### Anpassung der Lichtzeiten
@@ -56,6 +57,7 @@ Die Automatisierung nutzt zwei Listen (Arrays) im Abschnitt `variables:`. Diese 
 * **Heißzündschutz:** HDI-Lampen dürfen nach dem Ausschalten nicht sofort wieder gezündet werden. Die Automatisierung verhindert einen Start innerhalb von 15 Minuten automatisch.
 * **Überhitzungsschutz:** Bei Überschreiten von 50°C (einstellbar im Trigger `overheat`) werden alle Hitzequellen sofort abgeschaltet und ein Alarm ausgelöst.
 * **Defekt-Check:** Wenn die HDI-Steckdose auf "AN" steht, aber weniger als 5W verbraucht wird, sendet das System eine Wartungsmeldung (Leuchtmittel defekt).
+* **Automatik aus:** Steht `input_boolean.bartagamen_automatik` auf AUS, schaltet die Automation kein Licht. Der Überhitzungs-Notaus greift trotzdem.
 
 ---
 

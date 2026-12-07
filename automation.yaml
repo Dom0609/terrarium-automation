@@ -1,16 +1,52 @@
-- conditions:
+# Terrarium Pro Steuerung v7.3 (Bartagamen / Wüstenterrarium)
+# Autor: Dom0609 | Stand: Abgleich mit laufendem System 07.12.2026
+# Vollständige Automation: in HA als neue Automation "Als YAML bearbeiten" einfügen.
+
+alias: "Terrarium Pro Steuerung v7.3"
+description: "Korrigierte Variablen und stabiles Zeit-Mapping"
+triggers:
+  - trigger: time_pattern
+    minutes: /1
+    id: minute_check
+  - trigger: numeric_state
+    entity_id: sensor.terrarium_temp
+    above: 50
+    id: overheat
+actions:
+  - choose:
+      # --- NOTAUS: Überhitzung (> 50 °C) – wirkt auch bei ausgeschalteter Automatik ---
+      - conditions:
+          - condition: trigger
+            id: overheat
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id:
+                - switch.hdi_lampe
+                - switch.uv_spot_waermelampe
+                - switch.grundbeleuchtung
+          - action: notify.persistent_notification
+            data:
+              title: "ALARM"
+              message: "Notaus bei {{ states('sensor.terrarium_temp') }}°C!"
+
+      # --- LICHT-KASKADE: jede Minute, nur wenn Automatik-Schalter an ---
+      - conditions:
           - condition: trigger
             id: minute_check
+          - condition: state
+            entity_id: input_boolean.bartagamen_automatik
+            state: "on"
         sequence:
           - variables:
               m: "{{ now().month | int }}"
               # Zeit-Mapping: Jan bis Dez
               on_times: ["09:00", "08:30", "08:15", "08:00", "07:45", "07:30", "07:30", "07:30", "08:30", "09:00", "09:00", "09:00"]
               off_times: ["17:30", "18:00", "18:30", "19:00", "20:00", "20:30", "20:45", "20:45", "20:15", "19:30", "19:00", "18:00"]
-              
+
               start_time: "{{ on_times[m-1] }}"
               end_time: "{{ off_times[m-1] }}"
-              
+
               now_ts: "{{ as_timestamp(now()) }}"
               start_ts: "{{ as_timestamp(today_at(start_time)) }}"
               end_ts: "{{ as_timestamp(today_at(end_time)) }}"
@@ -61,11 +97,10 @@
                     value_template: "{{ now_ts < (start_ts - 900) or now_ts >= (end_ts + 2000) }}"
                 sequence:
                   - action: switch.turn_off
-                    target:
-                      entity_id:
-                        - switch.hdi_lampe
-                        - switch.uv_spot_waermelampe
-                        - switch.grundbeleuchtung
+                    entity_id:
+                      - switch.hdi_lampe
+                      - switch.uv_spot_waermelampe
+                      - switch.grundbeleuchtung
 
           # --- ÜBERWACHUNG: Defekt-Check ---
           - if:
@@ -75,5 +110,6 @@
             then:
               - action: notify.persistent_notification
                 data:
-                  title: "Wartung erforderlich"
-                  message: "Die HDI-Lampe sollte an sein, zieht aber keinen Strom!"
+                  title: "Defekt"
+                  message: "HDI Lampe zieht keinen Strom!"
+mode: restart
